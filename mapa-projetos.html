@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapa de Projetos · Industrial Sales</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0e14;
+    --surface: #131720;
+    --surface2: #1a2030;
+    --border: #252d3d;
+    --accent: #f0a500;
+    --accent2: #00d4ff;
+    --danger: #ff4b55;
+    --success: #00c97d;
+    --warn: #ff8c00;
+    --text: #e4eaf5;
+    --muted: #6b7a99;
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100vh; overflow-x: hidden; }
+
+  header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 32px; display: flex; align-items: center;
+    justify-content: space-between; height: 64px; position: sticky; top: 0; z-index: 100;
+  }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo-icon { width: 36px; height: 36px; background: var(--accent); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .logo h1 { font-family: var(--font-display); font-size: 22px; letter-spacing: 2px; }
+  .logo span { font-family: var(--font-mono); font-size: 10px; color: var(--muted); display: block; letter-spacing: 1px; margin-top: -4px; }
+  .header-actions { display: flex; gap: 12px; align-items: center; }
+
+  .stats-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 32px; display: flex; gap: 32px; overflow-x: auto; }
+  .stat-item { display: flex; flex-direction: column; gap: 2px; white-space: nowrap; }
+  .stat-label { font-size: 10px; font-family: var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .stat-value { font-family: var(--font-display); font-size: 24px; letter-spacing: 1px; }
+  .stat-value.accent { color: var(--accent); }
+  .stat-value.success { color: var(--success); }
+  .stat-value.warn { color: var(--warn); }
+  .stat-value.danger { color: var(--danger); }
+  .stat-value.cyan { color: var(--accent2); }
+  .stat-value.muted { color: var(--muted); }
+
+  main { padding: 24px 32px; max-width: 1600px; margin: 0 auto; }
+
+  .toolbar { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+  .search-box { flex: 1; min-width: 200px; position: relative; }
+  .search-box input { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 16px 10px 40px; color: var(--text); font-family: var(--font-body); font-size: 14px; outline: none; transition: border-color 0.2s; }
+  .search-box input:focus { border-color: var(--accent); }
+  .search-box::before { content: '⌕'; position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 18px; }
+  select { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text); font-family: var(--font-body); font-size: 14px; outline: none; cursor: pointer; }
+  select:focus { border-color: var(--accent); }
+
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-family: var(--font-body); font-size: 14px; font-weight: 600; transition: all 0.2s; }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #ffc43a; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(240,165,0,0.3); }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+
+  .view-toggle { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .view-btn { padding: 9px 14px; background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 16px; transition: all 0.2s; }
+  .view-btn.active { background: var(--accent); color: #000; }
+
+  .table-wrapper { background: var(--surface); border-radius: 12px; border: 1px solid var(--border); overflow: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead { background: var(--surface2); position: sticky; top: 0; }
+  th { padding: 14px 16px; text-align: left; font-family: var(--font-mono); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); white-space: nowrap; cursor: pointer; user-select: none; }
+  th:hover { color: var(--text); }
+  td { padding: 14px 16px; border-top: 1px solid var(--border); vertical-align: middle; white-space: nowrap; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; font-family: var(--font-mono); }
+  .badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .badge-prospeccao    { background: rgba(107,122,153,0.2); color: #6b7a99; } .badge-prospeccao::before { background: #6b7a99; }
+  .badge-proposta      { background: rgba(0,212,255,0.15); color: var(--accent2); } .badge-proposta::before { background: var(--accent2); }
+  .badge-negociacao    { background: rgba(240,165,0,0.15); color: var(--accent); } .badge-negociacao::before { background: var(--accent); }
+  .badge-aprovado      { background: rgba(0,201,125,0.15); color: var(--success); } .badge-aprovado::before { background: var(--success); }
+  .badge-execucao      { background: rgba(0,212,255,0.2); color: #44e0ff; } .badge-execucao::before { background: #44e0ff; animation: pulse 2s infinite; }
+  .badge-concluido     { background: rgba(0,201,125,0.08); color: #3d9e74; } .badge-concluido::before { background: #3d9e74; }
+  .badge-cancelado     { background: rgba(255,75,85,0.1); color: var(--danger); } .badge-cancelado::before { background: var(--danger); }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.3} }
+
+  .prio-alta  { color: var(--danger); font-weight: 700; font-family: var(--font-mono); font-size: 11px; }
+  .prio-media { color: var(--accent); font-weight: 700; font-family: var(--font-mono); font-size: 11px; }
+  .prio-baixa { color: var(--muted);  font-weight: 700; font-family: var(--font-mono); font-size: 11px; }
+  .value-cell { font-family: var(--font-mono); font-size: 12px; color: var(--success); }
+  .overdue { color: var(--danger) !important; }
+
+  .row-actions { display: flex; gap: 6px; opacity: 0; transition: opacity 0.2s; }
+  tr:hover .row-actions { opacity: 1; }
+  .action-btn { width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 13px; transition: all 0.2s; }
+  .action-btn:hover { background: var(--surface2); border-color: var(--muted); }
+  .action-btn.del:hover { background: rgba(255,75,85,0.15); border-color: var(--danger); }
+
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .project-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; transition: all 0.2s; position: relative; overflow: hidden; cursor: pointer; }
+  .project-card::before { content: ''; position: absolute; top: 0; left: 0; width: 3px; height: 100%; }
+  .project-card.alta::before { background: var(--danger); }
+  .project-card.media::before { background: var(--accent); }
+  .project-card.baixa::before { background: var(--muted); }
+  .project-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+  .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .card-title { font-weight: 600; font-size: 15px; line-height: 1.3; max-width: 200px; }
+  .card-id { font-family: var(--font-mono); font-size: 10px; color: var(--muted); }
+  .card-client { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .card-value { font-family: var(--font-display); font-size: 22px; color: var(--accent); letter-spacing: 1px; margin-bottom: 8px; }
+  .progress-bar { height: 4px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+  .card-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+  .card-meta-item label { display: block; font-size: 10px; font-family: var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; }
+  .card-meta-item span { font-size: 12px; }
+  .card-footer { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--border); }
+  .card-actions { display: flex; gap: 6px; }
+
+  .kanban-board { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 16px; }
+  .kanban-col { flex: 0 0 280px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .kanban-col-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .kanban-count { background: var(--surface2); border-radius: 999px; padding: 2px 8px; font-size: 11px; font-family: var(--font-mono); color: var(--muted); }
+  .kanban-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 10px; cursor: pointer; transition: all 0.2s; }
+  .kanban-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .kanban-card-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; line-height: 1.3; }
+  .kanban-card-client { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .kanban-card-value { font-family: var(--font-mono); font-size: 12px; color: var(--accent); }
+
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-family: var(--font-mono); background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; animation: fadeIn 0.2s ease; }
+  .modal-overlay.hidden { display: none; }
+  @keyframes fadeIn { from{opacity:0}to{opacity:1} }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 720px; max-height: 90vh; overflow-y: auto; animation: slideUp 0.25s ease; }
+  @keyframes slideUp { from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1} }
+  .modal-header { padding: 24px 28px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .modal-title { font-family: var(--font-display); font-size: 24px; letter-spacing: 1px; }
+  .modal-body { padding: 24px 28px; }
+  .modal-footer { padding: 16px 28px 24px; display: flex; justify-content: flex-end; gap: 12px; }
+  .close-btn { background: transparent; border: none; color: var(--muted); font-size: 22px; cursor: pointer; padding: 4px; line-height: 1; }
+  .close-btn:hover { color: var(--text); }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1/-1; }
+  .form-group label { font-size: 11px; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .form-group input, .form-group select, .form-group textarea { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text); font-family: var(--font-body); font-size: 14px; outline: none; transition: border-color 0.2s; width: 100%; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(240,165,0,0.1); }
+  .form-group textarea { resize: vertical; min-height: 80px; }
+
+  .empty-state { text-align: center; padding: 80px 20px; color: var(--muted); }
+  .empty-state .icon { font-size: 48px; margin-bottom: 16px; }
+
+  .detail-section { margin-bottom: 24px; }
+  .detail-section h3 { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .detail-item label { display: block; font-size: 10px; font-family: var(--font-mono); text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+  .detail-item span { font-size: 14px; }
+  .history-item { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .history-date { font-family: var(--font-mono); font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+  .notification { position: fixed; bottom: 24px; right: 24px; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--success); border-radius: 10px; padding: 14px 20px; font-size: 13px; z-index: 9999; animation: slideIn 0.3s ease; box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+  @keyframes slideIn { from{transform:translateX(100px);opacity:0}to{transform:translateX(0);opacity:1} }
+
+  @media(max-width:768px){
+    header{padding:0 16px} .stats-bar{padding:12px 16px;gap:20px} main{padding:16px}
+    .form-grid{grid-template-columns:1fr} .form-group.full{grid-column:1}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⬡</div>
+    <div>
+      <h1>PROJETOS</h1>
+      <span>INDUSTRIAL SALES TRACKER</span>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-ghost" onclick="exportCSV()">↓ Exportar CSV</button>
+    <button class="btn btn-primary" onclick="openModal()">+ Novo Projeto</button>
+  </div>
+</header>
+
+<div class="stats-bar" id="statsBar"></div>
+
+<main>
+  <div class="toolbar">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Buscar por projeto, cliente, contato..." oninput="renderView()">
+    </div>
+    <select id="filterStatus" onchange="renderView()">
+      <option value="">Todos os Status</option>
+      <option>Prospecção</option><option>Proposta</option><option>Negociação</option>
+      <option>Aprovado</option><option>Em Execução</option><option>Concluído</option><option>Cancelado</option>
+    </select>
+    <select id="filterPriority" onchange="renderView()">
+      <option value="">Todas as Prioridades</option>
+      <option>Alta</option><option>Média</option><option>Baixa</option>
+    </select>
+    <select id="sortBy" onchange="renderView()">
+      <option value="nome">Ordenar: Nome</option>
+      <option value="prazo">Ordenar: Prazo</option>
+      <option value="valor">Ordenar: Valor</option>
+      <option value="prioridade">Ordenar: Prioridade</option>
+      <option value="status">Ordenar: Status</option>
+    </select>
+    <div class="view-toggle">
+      <button class="view-btn active" id="btnTable"  onclick="setView('table')"  title="Tabela">☰</button>
+      <button class="view-btn"        id="btnCard"   onclick="setView('card')"   title="Cards">⊞</button>
+      <button class="view-btn"        id="btnKanban" onclick="setView('kanban')" title="Kanban">⬛</button>
+    </div>
+  </div>
+  <div id="contentArea"></div>
+</main>
+
+<!-- FORM MODAL -->
+<div class="modal-overlay hidden" id="modalOverlay" onclick="closeModalBg(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modalTitle">NOVO PROJETO</h2>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full"><label>Nome do Projeto *</label><input type="text" id="f_nome" placeholder="Ex: Automação Linha de Produção A"></div>
+        <div class="form-group"><label>Cliente *</label><input type="text" id="f_cliente" placeholder="Razão social ou nome"></div>
+        <div class="form-group"><label>CNPJ / CPF</label><input type="text" id="f_cnpj" placeholder="00.000.000/0001-00"></div>
+        <div class="form-group"><label>Contato (Nome)</label><input type="text" id="f_contato" placeholder="Nome do responsável"></div>
+        <div class="form-group"><label>Cargo do Contato</label><input type="text" id="f_cargo" placeholder="Ex: Gerente de Compras"></div>
+        <div class="form-group"><label>Telefone</label><input type="text" id="f_telefone" placeholder="(11) 98765-4321"></div>
+        <div class="form-group"><label>E-mail</label><input type="email" id="f_email" placeholder="contato@empresa.com.br"></div>
+        <div class="form-group"><label>Valor Estimado (R$)</label><input type="number" id="f_valor" placeholder="0.00" step="0.01"></div>
+        <div class="form-group"><label>Probabilidade de Fechamento (%)</label><input type="number" id="f_prob" placeholder="0-100" min="0" max="100"></div>
+        <div class="form-group"><label>Status *</label>
+          <select id="f_status">
+            <option>Prospecção</option><option>Proposta</option><option>Negociação</option>
+            <option>Aprovado</option><option>Em Execução</option><option>Concluído</option><option>Cancelado</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Prioridade *</label>
+          <select id="f_prioridade"><option>Alta</option><option>Média</option><option>Baixa</option></select>
+        </div>
+        <div class="form-group"><label>Data de Início</label><input type="date" id="f_inicio"></div>
+        <div class="form-group"><label>Prazo Estimado</label><input type="date" id="f_prazo"></div>
+        <div class="form-group"><label>Segmento / Setor</label><input type="text" id="f_segmento" placeholder="Ex: Siderurgia, Petroquímica"></div>
+        <div class="form-group"><label>Origem do Lead</label>
+          <select id="f_origem">
+            <option value="">Selecione</option>
+            <option>Indicação</option><option>Site / Internet</option><option>Evento / Feira</option>
+            <option>Prospecção Ativa</option><option>Licitação</option><option>Carteira Existente</option><option>Outro</option>
+          </select>
+        </div>
+        <div class="form-group full"><label>Concorrentes</label><input type="text" id="f_concorrentes" placeholder="Ex: Empresa A, Empresa B"></div>
+        <div class="form-group full"><label>Observações / Próximo Passo</label><textarea id="f_obs" placeholder="Anotações relevantes, próximas ações, etc."></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveProject()">Salvar Projeto</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay hidden" id="detailOverlay" onclick="closeDetailBg(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="detailTitle">DETALHES</h2>
+      <button class="close-btn" onclick="closeDetail()">×</button>
+    </div>
+    <div class="modal-body" id="detailBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeDetail()">Fechar</button>
+      <button class="btn btn-primary" id="detailEditBtn">Editar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY = 'industrial_projects_v2';
+let projects = [], editingId = null, currentView = 'table';
+
+const SAMPLES = [
+  { id:'PRJ-001', nome:'Automação Linha de Produção A3', cliente:'Metalúrgica Vênus S.A.', cnpj:'12.345.678/0001-90', contato:'Roberto Alves', cargo:'Gerente de Compras', telefone:'(11) 98234-5678', email:'roberto.alves@venus.com.br', valor:1850000, prob:75, status:'Negociação', prioridade:'Alta', inicio:'2025-11-01', prazo:'2026-04-30', segmento:'Metalurgia', origem:'Indicação', concorrentes:'AutoTech Brasil, Siemens', obs:'Segunda reunião técnica agendada. Cliente exige garantia de 5 anos.', criadoEm:'2025-10-15', historico:[{data:'2025-10-15',texto:'Projeto criado. Primeiro contato via telefone.'},{data:'2025-11-05',texto:'Reunião técnica realizada. Enviada proposta inicial.'},{data:'2025-12-10',texto:'Contraproposta recebida. Em negociação de valores.'}] },
+  { id:'PRJ-002', nome:'Sistema de Filtragem Industrial', cliente:'Petroquímica Norte S.A.', cnpj:'98.765.432/0001-10', contato:'Ana Cristina Souza', cargo:'Diretora de Engenharia', telefone:'(21) 93456-7890', email:'ana.souza@petroqnorte.com.br', valor:4200000, prob:55, status:'Proposta', prioridade:'Alta', inicio:'2025-12-01', prazo:'2026-08-31', segmento:'Petroquímica', origem:'Prospecção Ativa', concorrentes:'FilterTech, Koch Engineering', obs:'Proposta técnica entregue. Aguardando aprovação do conselho.', criadoEm:'2025-11-20', historico:[{data:'2025-11-20',texto:'Projeto criado após visita à planta.'},{data:'2025-12-05',texto:'Proposta técnica e comercial entregue.'}] },
+  { id:'PRJ-003', nome:'Retrofit de Caldeiras - Unidade Campinas', cliente:'Cerâmica Horizonte Ltda.', cnpj:'45.123.678/0001-55', contato:'João Pacheco', cargo:'Gerente Industrial', telefone:'(19) 3456-7890', email:'jpacheco@ceramicahorizonte.com.br', valor:780000, prob:90, status:'Aprovado', prioridade:'Média', inicio:'2025-10-01', prazo:'2026-03-15', segmento:'Cerâmica', origem:'Carteira Existente', concorrentes:'', obs:'PO emitido. Aguardando entrega de equipamentos.', criadoEm:'2025-09-10', historico:[{data:'2025-09-10',texto:'Projeto originado de contrato anterior.'},{data:'2025-10-20',texto:'Proposta aprovada.'},{data:'2025-11-02',texto:'PO #45721 emitido.'}] },
+  { id:'PRJ-004', nome:'Linha de Envase Automatizada', cliente:'Bebidas Continental Ind.', cnpj:'33.891.234/0001-77', contato:'Fernanda Lima', cargo:'Supervisora de Projetos', telefone:'(11) 97654-3210', email:'flima@bcontinental.com.br', valor:6500000, prob:40, status:'Prospecção', prioridade:'Alta', inicio:'2026-01-15', prazo:'2026-12-31', segmento:'Alimentos e Bebidas', origem:'Evento / Feira', concorrentes:'Krones, GEA Group', obs:'Contato feito na Fispal 2025. Visita técnica marcada para jan/26.', criadoEm:'2025-12-01', historico:[{data:'2025-12-01',texto:'Contato inicial na Fispal Tecnologia.'}] },
+  { id:'PRJ-005', nome:'Manutenção Preditiva - Planta Sul', cliente:'Cimentos Paulista S.A.', cnpj:'67.234.890/0001-22', contato:'Marcelo Ramos', cargo:'Coordenador de Manutenção', telefone:'(41) 99876-5432', email:'mramos@cimentospaulista.com.br', valor:420000, prob:100, status:'Em Execução', prioridade:'Baixa', inicio:'2025-09-01', prazo:'2026-02-28', segmento:'Cimento e Construção', origem:'Licitação', concorrentes:'', obs:'60% executado. Relatório mensal enviado.', criadoEm:'2025-08-15', historico:[{data:'2025-08-15',texto:'Projeto vencido em licitação pública.'},{data:'2025-09-01',texto:'Kick-off realizado.'},{data:'2025-11-15',texto:'60% concluído. No prazo.'}] }
+];
+
+function load() {
+  try { const s = localStorage.getItem(KEY); projects = s ? JSON.parse(s) : SAMPLES; if(!s) save(); }
+  catch(e) { projects = SAMPLES; }
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(projects)); } catch(e){} }
+
+// helpers
+const fmtM = v => !v ? 'R$ 0' : v >= 1e6 ? 'R$ '+(v/1e6).toFixed(1)+'M' : v >= 1e3 ? 'R$ '+(v/1e3).toFixed(0)+'K' : 'R$ '+v;
+const fmtMF = v => !v ? '—' : 'R$ '+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2});
+const fmtD = d => { if(!d) return '—'; const [y,m,day]=d.split('-'); return `${day}/${m}/${y}`; };
+const overdue = (p,s) => p && !['Concluído','Cancelado'].includes(s) && new Date(p)<new Date();
+const badgeC = s => ({'Prospecção':'prospeccao','Proposta':'proposta','Negociação':'negociacao','Aprovado':'aprovado','Em Execução':'execucao','Concluído':'concluido','Cancelado':'cancelado'}[s]||'prospeccao');
+const prioC  = p => ({'Alta':'prio-alta','Média':'prio-media','Baixa':'prio-baixa'}[p]||'prio-baixa');
+const genId  = () => 'PRJ-'+String(projects.reduce((m,p)=>Math.max(m,parseInt(p.id.replace('PRJ-',''))||0),0)+1).padStart(3,'0');
+
+function getFiltered() {
+  const q  = document.getElementById('searchInput').value.toLowerCase();
+  const fs = document.getElementById('filterStatus').value;
+  const fp = document.getElementById('filterPriority').value;
+  const so = document.getElementById('sortBy').value;
+  let list = projects.filter(p => {
+    const mq = !q || [p.nome,p.cliente,p.contato,p.id,p.segmento].some(x=>x&&x.toLowerCase().includes(q));
+    return mq && (!fs||p.status===fs) && (!fp||p.prioridade===fp);
+  });
+  list.sort((a,b)=>{
+    if(so==='nome') return a.nome.localeCompare(b.nome);
+    if(so==='prazo') return (a.prazo||'').localeCompare(b.prazo||'');
+    if(so==='valor') return (b.valor||0)-(a.valor||0);
+    if(so==='prioridade') return ['Alta','Média','Baixa'].indexOf(a.prioridade)-['Alta','Média','Baixa'].indexOf(b.prioridade);
+    if(so==='status') return a.status.localeCompare(b.status);
+    return 0;
+  });
+  return list;
+}
+
+function updateStats() {
+  const t = projects.length;
+  const tv = projects.reduce((s,p)=>s+(p.valor||0),0);
+  const vp = projects.reduce((s,p)=>s+(p.valor||0)*((p.prob||0)/100),0);
+  const ea = projects.filter(p=>!['Concluído','Cancelado'].includes(p.status)).length;
+  const al = projects.filter(p=>p.prioridade==='Alta').length;
+  const vd = projects.filter(p=>overdue(p.prazo,p.status)).length;
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat-item"><div class="stat-label">Total de Projetos</div><div class="stat-value accent">${t}</div></div>
+    <div class="stat-item"><div class="stat-label">Em Andamento</div><div class="stat-value cyan">${ea}</div></div>
+    <div class="stat-item"><div class="stat-label">Prioridade Alta</div><div class="stat-value danger">${al}</div></div>
+    <div class="stat-item"><div class="stat-label">Pipeline Total</div><div class="stat-value success">${fmtM(tv)}</div></div>
+    <div class="stat-item"><div class="stat-label">Receita Ponderada</div><div class="stat-value warn">${fmtM(vp)}</div></div>
+    <div class="stat-item"><div class="stat-label">Vencidos</div><div class="stat-value ${vd>0?'danger':'muted'}">${vd}</div></div>`;
+}
+
+function setView(v) {
+  currentView = v;
+  document.querySelectorAll('.view-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('btn'+v.charAt(0).toUpperCase()+v.slice(1)).classList.add('active');
+  renderView();
+}
+
+function renderView() {
+  updateStats();
+  const list = getFiltered();
+  const area = document.getElementById('contentArea');
+  if(!list.length) { area.innerHTML=`<div class="empty-state"><div class="icon">📋</div><h3>Nenhum projeto encontrado</h3><p>Ajuste os filtros ou crie um novo projeto.</p></div>`; return; }
+  if(currentView==='table') renderTable(list,area);
+  else if(currentView==='card') renderCards(list,area);
+  else renderKanban(list,area);
+}
+
+function renderTable(list,area) {
+  area.innerHTML = `<div class="table-wrapper"><table>
+    <thead><tr>
+      <th>ID</th><th>Projeto</th><th>Cliente</th><th>Contato</th>
+      <th>Telefone</th><th>E-mail</th><th>Valor</th><th>Status</th>
+      <th>Prioridade</th><th>Início</th><th>Prazo</th><th>Prob%</th><th>Segmento</th><th></th>
+    </tr></thead>
+    <tbody>${list.map(p=>`
+      <tr onclick="openDetail('${p.id}')" style="cursor:pointer">
+        <td><span style="font-family:var(--font-mono);font-size:11px;color:var(--muted)">${p.id}</span></td>
+        <td><strong>${p.nome}</strong></td>
+        <td>${p.cliente||'—'}</td>
+        <td>${p.contato||'—'}<br><span style="font-size:11px;color:var(--muted)">${p.cargo||''}</span></td>
+        <td>${p.telefone||'—'}</td>
+        <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis">${p.email||'—'}</td>
+        <td class="value-cell">${fmtM(p.valor)}</td>
+        <td><span class="badge ${badgeC(p.status)}">${p.status}</span></td>
+        <td><span class="${prioC(p.prioridade)}">▲ ${p.prioridade}</span></td>
+        <td>${fmtD(p.inicio)}</td>
+        <td class="${overdue(p.prazo,p.status)?'overdue':''}">${fmtD(p.prazo)}${overdue(p.prazo,p.status)?' ⚠':''}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:6px">
+            <div style="flex:1;height:4px;background:var(--border);border-radius:99px;min-width:40px">
+              <div style="height:100%;width:${p.prob||0}%;background:var(--accent);border-radius:99px"></div>
+            </div>
+            <span style="font-size:11px;font-family:var(--font-mono);color:var(--muted)">${p.prob||0}%</span>
+          </div>
+        </td>
+        <td><span class="tag">${p.segmento||'—'}</span></td>
+        <td onclick="event.stopPropagation()">
+          <div class="row-actions">
+            <button class="action-btn" onclick="openEdit('${p.id}')" title="Editar">✎</button>
+            <button class="action-btn del" onclick="deleteProject('${p.id}')" title="Excluir">×</button>
+          </div>
+        </td>
+      </tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+function renderCards(list,area) {
+  area.innerHTML = `<div class="card-grid">${list.map(p=>`
+    <div class="project-card ${p.prioridade==='Alta'?'alta':p.prioridade==='Média'?'media':'baixa'}" onclick="openDetail('${p.id}')">
+      <div class="card-header">
+        <div class="card-title">${p.nome}</div>
+        <div><div class="card-id">${p.id}</div><span class="${prioC(p.prioridade)}" style="font-size:10px">▲ ${p.prioridade}</span></div>
+      </div>
+      <div class="card-client">🏭 ${p.cliente||'—'}</div>
+      <div class="card-value">${fmtM(p.valor)}</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${p.prob||0}%"></div></div>
+      <div style="font-size:10px;color:var(--muted);font-family:var(--font-mono);margin:4px 0 10px">${p.prob||0}% probabilidade</div>
+      <div class="card-meta">
+        <div class="card-meta-item"><label>Contato</label><span>${p.contato||'—'}</span></div>
+        <div class="card-meta-item"><label>Segmento</label><span>${p.segmento||'—'}</span></div>
+        <div class="card-meta-item"><label>Início</label><span>${fmtD(p.inicio)}</span></div>
+        <div class="card-meta-item"><label>Prazo</label><span class="${overdue(p.prazo,p.status)?'overdue':''}">${fmtD(p.prazo)}</span></div>
+      </div>
+      <div class="card-footer">
+        <span class="badge ${badgeC(p.status)}">${p.status}</span>
+        <div class="card-actions" onclick="event.stopPropagation()">
+          <button class="action-btn" onclick="openEdit('${p.id}')">✎</button>
+          <button class="action-btn del" onclick="deleteProject('${p.id}')">×</button>
+        </div>
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+function renderKanban(list,area) {
+  const stages = ['Prospecção','Proposta','Negociação','Aprovado','Em Execução','Concluído','Cancelado'];
+  area.innerHTML = `<div class="kanban-board">${stages.map(s=>{
+    const cols = list.filter(p=>p.status===s);
+    return `<div class="kanban-col">
+      <div class="kanban-col-header">
+        <span class="badge ${badgeC(s)}" style="border-radius:4px">${s}</span>
+        <span class="kanban-count">${cols.length}</span>
+      </div>
+      ${cols.map(p=>`
+        <div class="kanban-card" onclick="openDetail('${p.id}')">
+          <div class="kanban-card-title">${p.nome}</div>
+          <div class="kanban-card-client">🏭 ${p.cliente||'—'}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="kanban-card-value">${fmtM(p.valor)}</div>
+            <span class="${prioC(p.prioridade)}" style="font-size:10px">▲ ${p.prioridade}</span>
+          </div>
+          <div style="margin-top:8px;font-size:11px;color:var(--muted)">Prazo: ${fmtD(p.prazo)}</div>
+        </div>`).join('')}
+      ${!cols.length?'<div style="text-align:center;padding:20px;color:var(--muted);font-size:12px">Sem projetos</div>':''}
+    </div>`}).join('')}</div>`;
+}
+
+// MODAL FORM
+function openModal(id) {
+  editingId = id||null;
+  document.getElementById('modalTitle').textContent = id ? 'EDITAR PROJETO' : 'NOVO PROJETO';
+  const p = id ? projects.find(x=>x.id===id) : {};
+  ['nome','cliente','cnpj','contato','cargo','telefone','email','segmento','concorrentes','obs'].forEach(f=>{ document.getElementById('f_'+f).value=p[f]||''; });
+  document.getElementById('f_valor').value = p.valor||'';
+  document.getElementById('f_prob').value  = p.prob||'';
+  document.getElementById('f_status').value    = p.status||'Prospecção';
+  document.getElementById('f_prioridade').value = p.prioridade||'Média';
+  document.getElementById('f_inicio').value = p.inicio||'';
+  document.getElementById('f_prazo').value  = p.prazo||'';
+  document.getElementById('f_origem').value = p.origem||'';
+  document.getElementById('modalOverlay').classList.remove('hidden');
+}
+function openEdit(id) { openModal(id); }
+function closeModal() { document.getElementById('modalOverlay').classList.add('hidden'); }
+function closeModalBg(e) { if(e.target===document.getElementById('modalOverlay')) closeModal(); }
+
+function saveProject() {
+  const nome    = document.getElementById('f_nome').value.trim();
+  const cliente = document.getElementById('f_cliente').value.trim();
+  if(!nome)    { alert('Nome do projeto é obrigatório!'); return; }
+  if(!cliente) { alert('Cliente é obrigatório!'); return; }
+  const d = {
+    nome, cliente,
+    cnpj:         document.getElementById('f_cnpj').value.trim(),
+    contato:      document.getElementById('f_contato').value.trim(),
+    cargo:        document.getElementById('f_cargo').value.trim(),
+    telefone:     document.getElementById('f_telefone').value.trim(),
+    email:        document.getElementById('f_email').value.trim(),
+    valor:        parseFloat(document.getElementById('f_valor').value)||0,
+    prob:         parseInt(document.getElementById('f_prob').value)||0,
+    status:       document.getElementById('f_status').value,
+    prioridade:   document.getElementById('f_prioridade').value,
+    inicio:       document.getElementById('f_inicio').value,
+    prazo:        document.getElementById('f_prazo').value,
+    segmento:     document.getElementById('f_segmento').value.trim(),
+    origem:       document.getElementById('f_origem').value,
+    concorrentes: document.getElementById('f_concorrentes').value.trim(),
+    obs:          document.getElementById('f_obs').value.trim(),
+  };
+  const now = new Date().toISOString().split('T')[0];
+  if(editingId) {
+    const i = projects.findIndex(p=>p.id===editingId);
+    projects[i] = {...projects[i],...d};
+    projects[i].historico = projects[i].historico||[];
+    projects[i].historico.push({data:now, texto:'Projeto atualizado.'});
+  } else {
+    projects.unshift({id:genId(),...d, criadoEm:now, historico:[{data:now,texto:'Projeto criado.'}]});
+  }
+  save(); closeModal(); renderView();
+  notify(editingId ? 'Projeto atualizado!' : 'Novo projeto criado!');
+}
+
+// DELETE
+function deleteProject(id) {
+  const p = projects.find(x=>x.id===id);
+  if(!confirm(`Excluir "${p.nome}"?\nEssa ação não pode ser desfeita.`)) return;
+  projects = projects.filter(x=>x.id!==id);
+  save(); renderView(); notify('Projeto excluído.','danger');
+}
+
+// DETAIL
+function openDetail(id) {
+  const p = projects.find(x=>x.id===id); if(!p) return;
+  document.getElementById('detailTitle').textContent = p.id+' · '+p.nome;
+  document.getElementById('detailEditBtn').onclick = ()=>{ closeDetail(); openEdit(id); };
+  document.getElementById('detailBody').innerHTML = `
+    <div class="detail-section"><h3>📌 Informações Gerais</h3>
+      <div class="detail-grid">
+        <div class="detail-item"><label>Cliente</label><span>${p.cliente||'—'}</span></div>
+        <div class="detail-item"><label>CNPJ</label><span>${p.cnpj||'—'}</span></div>
+        <div class="detail-item"><label>Segmento</label><span>${p.segmento||'—'}</span></div>
+        <div class="detail-item"><label>Origem do Lead</label><span>${p.origem||'—'}</span></div>
+      </div>
+    </div>
+    <div class="detail-section"><h3>👤 Contato</h3>
+      <div class="detail-grid">
+        <div class="detail-item"><label>Responsável</label><span>${p.contato||'—'}</span></div>
+        <div class="detail-item"><label>Cargo</label><span>${p.cargo||'—'}</span></div>
+        <div class="detail-item"><label>Telefone</label><span><a href="tel:${p.telefone}" style="color:var(--accent2)">${p.telefone||'—'}</a></span></div>
+        <div class="detail-item"><label>E-mail</label><span><a href="mailto:${p.email}" style="color:var(--accent2)">${p.email||'—'}</a></span></div>
+      </div>
+    </div>
+    <div class="detail-section"><h3>💰 Financeiro & Status</h3>
+      <div class="detail-grid">
+        <div class="detail-item"><label>Valor Estimado</label><span style="color:var(--success);font-family:var(--font-mono)">${fmtMF(p.valor)}</span></div>
+        <div class="detail-item"><label>Probabilidade</label><span style="color:var(--accent)">${p.prob||0}%</span></div>
+        <div class="detail-item"><label>Receita Esperada</label><span style="font-family:var(--font-mono);color:var(--warn)">${fmtMF((p.valor||0)*((p.prob||0)/100))}</span></div>
+        <div class="detail-item"><label>Status</label><span class="badge ${badgeC(p.status)}">${p.status}</span></div>
+        <div class="detail-item"><label>Prioridade</label><span class="${prioC(p.prioridade)}">▲ ${p.prioridade}</span></div>
+        <div class="detail-item"><label>Concorrentes</label><span>${p.concorrentes||'—'}</span></div>
+      </div>
+    </div>
+    <div class="detail-section"><h3>📅 Cronograma</h3>
+      <div class="detail-grid">
+        <div class="detail-item"><label>Data de Início</label><span>${fmtD(p.inicio)}</span></div>
+        <div class="detail-item"><label>Prazo Estimado</label><span class="${overdue(p.prazo,p.status)?'overdue':''}">${fmtD(p.prazo)}${overdue(p.prazo,p.status)?' ⚠ VENCIDO':''}</span></div>
+        <div class="detail-item"><label>Criado em</label><span>${fmtD(p.criadoEm)}</span></div>
+      </div>
+    </div>
+    ${p.obs?`<div class="detail-section"><h3>📝 Observações</h3><p style="font-size:14px;line-height:1.6">${p.obs}</p></div>`:''}
+    <div class="detail-section"><h3>🕐 Histórico</h3>
+      ${(p.historico||[]).slice().reverse().map(h=>`
+        <div class="history-item"><span class="history-date">${fmtD(h.data)}</span><span>${h.texto}</span></div>`).join('')||'<p style="color:var(--muted);font-size:13px">Sem histórico.</p>'}
+    </div>`;
+  document.getElementById('detailOverlay').classList.remove('hidden');
+}
+function closeDetail() { document.getElementById('detailOverlay').classList.add('hidden'); }
+function closeDetailBg(e) { if(e.target===document.getElementById('detailOverlay')) closeDetail(); }
+
+// CSV
+function exportCSV() {
+  const h = ['ID','Nome','Cliente','CNPJ','Contato','Cargo','Telefone','E-mail','Valor','Prob%','Status','Prioridade','Início','Prazo','Segmento','Origem','Concorrentes','Observações'];
+  const rows = projects.map(p=>[p.id,p.nome,p.cliente,p.cnpj,p.contato,p.cargo,p.telefone,p.email,p.valor,p.prob,p.status,p.prioridade,p.inicio,p.prazo,p.segmento,p.origem,p.concorrentes,p.obs].map(v=>'"'+String(v||'').replace(/"/g,'""')+'"'));
+  const csv = [h.join(','),...rows.map(r=>r.join(','))].join('\n');
+  const a = Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'})),download:'projetos_'+new Date().toISOString().split('T')[0]+'.csv'});
+  a.click(); notify('CSV exportado!');
+}
+
+// NOTIFY
+function notify(msg, type='success') {
+  const el = document.createElement('div');
+  el.className = 'notification';
+  el.style.borderLeftColor = type==='danger' ? 'var(--danger)' : 'var(--success)';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(), 3000);
+}
+
+document.addEventListener('keydown', e => {
+  if(e.key==='Escape') { closeModal(); closeDetail(); }
+});
+
+load();
+renderView();
+</script>
+</body>
+</html>
